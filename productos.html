@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  ACT 20 - ETAPA 1: Maquetación base (HTML5)
+  Archivo: productos.html  ->  Catálogo estructurado
+  ---------------------------------------------------------------------
+  Puntos de la rúbrica que cubre este archivo:
+    [E1-2] Catálogo estructurado: lista <ul> de <article> con <figure>,
+           título, lista de especificaciones (<dl>) y precio.
+    [E1-4] Solo etiquetas semánticas, sin div genérico.
+    [E2-3] El catálogo se maqueta con CSS Grid (clase .catalogo).
+  ===================================================================== -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Catálogo de celulares con especificaciones y precios.">
+  <title>Productos | CelulaRed</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Etapa 3: lógica cliente (menú hamburguesa y validación) -->
+  <script src="main.js" defer></script>
+</head>
+<body>
+
+  <header class="encabezado">
+    <a class="logo" href="index.html" aria-label="CelulaRed, ir al inicio">Celula<strong>Red</strong></a>
+    <!-- Etapa 3: botón hamburguesa (solo visible en móvil; el icono lo pone el CSS) -->
+    <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal"></button>
+    <nav class="menu" id="menu-principal" aria-label="Menú principal">
+      <ul>
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="productos.html" aria-current="page">Productos</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="cabecera-pagina" aria-labelledby="titulo-catalogo">
+      <h1 id="titulo-catalogo">Catálogo de celulares</h1>
+      <p>Modelos disponibles, especificaciones y precios actualizados.</p>
+    </section>
+
+    <!-- CATÁLOGO: cada <li> contiene un <article> (un producto) -->
+    <section aria-label="Lista de productos">
+      <ul class="catalogo">
+        <li>
+          <article class="tarjeta">
+            <figure class="foto"><img src="imagenes/moto-g85.jpg" alt="Foto del celular Motorola Moto G85 5G" width="393" height="500"></figure>
+            <h2>Motorola Moto G85 5G</h2>
+            <dl class="specs">
+              <dt>Pantalla</dt><dd>6.67" pOLED curvo 120 Hz</dd>
+              <dt>Memoria</dt><dd>256 GB / 8 GB RAM</dd>
+              <dt>Cámara</dt><dd>50 MP</dd>
+              <dt>Batería</dt><dd>5,000 mAh</dd>
+            </dl>
+            <p class="precio">$5,999 MXN</p>
+            <p class="stock">En existencia: 12</p>
+          </article>
+        </li>
+
+        <li>
+          <article class="tarjeta">
+            <figure class="foto"><img src="imagenes/galaxy-a55.jpg" alt="Foto del celular Samsung Galaxy A55 5G" width="700" height="700"></figure>
+            <h2>Samsung Galaxy A55 5G</h2>
+            <dl class="specs">
+              <dt>Pantalla</dt><dd>6.6" Super AMOLED 120 Hz</dd>
+              <dt>Memoria</dt><dd>256 GB / 8 GB RAM</dd>
+              <dt>Cámara</dt><dd>50 MP</dd>
+              <dt>Batería</dt><dd>5,000 mAh</dd>
+            </dl>
+            <p class="precio">$8,499 MXN</p>
+            <p class="stock">En existencia: 9</p>
+          </article>
+        </li>
+
+        <li>
+          <article class="tarjeta">
+            <figure class="foto"><img src="imagenes/poco-x8-pro-max.jpg" alt="Foto del celular POCO X8 Pro Max" width="387" height="500"></figure>
+            <h2>POCO X8 Pro Max</h2>
+            <dl class="specs">
+              <dt>Pantalla</dt><dd>6.83" AMOLED 120 Hz</dd>
+              <dt>Memoria</dt><dd>256 GB / 12 GB RAM</dd>
+              <dt>Cámara</dt><dd>50 MP</dd>
+              <dt>Batería</dt><dd>8,500 mAh</dd>
+            </dl>
+            <p class="precio">$13,999 MXN</p>
+            <p class="stock">En existencia: 5</p>
+          </article>
+        </li>
+
+        <li>
+          <article class="tarjeta">
+            <figure class="foto"><img src="imagenes/redmi-note-14-pro-plus.jpg" alt="Foto del celular Xiaomi Redmi Note 14 Pro+ 5G" width="542" height="700"></figure>
+            <h2>Xiaomi Redmi Note 14 Pro+ 5G</h2>
+            <dl class="specs">
+              <dt>Pantalla</dt><dd>6.67" AMOLED 120 Hz</dd>
+              <dt>Memoria</dt><dd>256 GB / 8 GB RAM</dd>
+              <dt>Cámara</dt><dd>200 MP</dd>
+              <dt>Batería</dt><dd>5,110 mAh</dd>
+            </dl>
+            <p class="precio">$8,999 MXN</p>
+            <p class="stock">En existencia: 15</p>
+          </article>
+        </li>
+
+        <li>
+          <article class="tarjeta">
+            <figure class="foto"><img src="imagenes/nothing-phone.jpg" alt="Foto del celular Nothing Phone (3)" width="575" height="700"></figure>
+            <h2>Nothing Phone (3)</h2>
+            <dl class="specs">
+              <dt>Pantalla</dt><dd>6.67" AMOLED 120 Hz</dd>
+              <dt>Memoria</dt><dd>256 GB / 12 GB RAM</dd>
+              <dt>Cámara</dt><dd>50 MP</dd>
+              <dt>Batería</dt><dd>5,150 mAh</dd>
+            </dl>
+            <p class="precio">$17,999 MXN</p>
+            <p class="stock">En existencia: 6</p>
+          </article>
+        </li>
+
+        <li>
+          <article class="tarjeta">
+            <figure class="foto"><img src="imagenes/redmagic.jpg" alt="Foto del celular RedMagic 11 Pro" width="453" height="441"></figure>
+            <h2>RedMagic 11 Pro</h2>
+            <dl class="specs">
+              <dt>Pantalla</dt><dd>6.85" AMOLED 144 Hz</dd>
+              <dt>Memoria</dt><dd>256 GB / 12 GB RAM</dd>
+              <dt>Cámara</dt><dd>50 MP</dd>
+              <dt>Batería</dt><dd>7,500 mAh</dd>
+            </dl>
+            <p class="precio">$20,999 MXN</p>
+            <p class="stock agotandose">Últimas piezas: 2</p>
+          </article>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>&copy; 2026 CelulaRed. Proyecto escolar ACT 20.</p>
+    <nav aria-label="Enlaces del pie de página">
+      <ul>
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="productos.html">Productos</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+    </nav>
+    <address>Tel. 444 000 0000 · ventas@celulared.example</address>
+  </footer>
+
+</body>
+</html>
