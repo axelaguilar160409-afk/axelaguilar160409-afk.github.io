@@ -18,6 +18,37 @@ document.documentElement.classList.add("js");
 
 
 /* =====================================================================
+   ETAPA 5 (extra): CONEXIÓN A SUPABASE
+   ---------------------------------------------------------------------
+   1. Crea tu proyecto en supabase.com y ejecuta supabase-setup.sql
+   2. Pega aquí tu Project URL y tu PUBLISHABLE key (sb_publishable_...)
+   NUNCA pegues aquí la "secret key" ni la "service_role".
+   La publishable key sí es pública: la protege el RLS de la base de datos.
+   ===================================================================== */
+const SUPABASE_URL = "ilaluutajqdtvqxyhtwm";
+const SUPABASE_KEY = "sb_publishable_m4YOq51mspw3GIMDYjHbtw_M2Rm2iXk";
+
+/* Crea el cliente solo si la librería cargó y ya pusiste tus datos */
+const supabaseListo =
+  typeof window.supabase !== "undefined" &&
+  !SUPABASE_URL.includes("TU-PROYECTO") &&
+  !SUPABASE_KEY.includes("TU_LLAVE");
+const db = supabaseListo ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+/* Guarda un mensaje de contacto en la tabla "mensajes".
+   Devuelve "" si todo salió bien, o el texto del error. */
+async function guardarMensaje(datos) {
+  if (!db) return "La base de datos aún no está configurada (revisa SUPABASE_URL y SUPABASE_KEY en main.js).";
+  try {
+    const { error } = await db.from("mensajes").insert(datos);
+    return error ? "No se pudo enviar el mensaje. Intenta de nuevo." : "";
+  } catch (e) {
+    return "Sin conexión con el servidor. Intenta de nuevo.";
+  }
+}
+
+
+/* =====================================================================
    [E3-2] 1. MENÚ HAMBURGUESA
    ===================================================================== */
 function iniciarMenu() {
@@ -165,7 +196,7 @@ function iniciarFormulario() {
   });
 
   // EVENTO SUBMIT: se valida TODO antes de enviar
-  formulario.addEventListener("submit", (evento) => {
+  formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault(); // detiene el envío hasta validar
 
     const invalidos = campos.filter((campo) => !validarCampo(campo));
@@ -179,7 +210,30 @@ function iniciarFormulario() {
       return;
     }
 
-    // Todo correcto. Aquí iría el envío real al servidor (fetch / PHP).
+    // Todo correcto: se guarda el mensaje en Supabase.
+    const boton = formulario.querySelector("button[type=submit]");
+    boton.disabled = true;                 // evita envíos dobles
+    boton.textContent = "Enviando...";
+
+    const errorEnvio = await guardarMensaje({
+      nombre: formulario.nombre.value.trim(),
+      celular: formulario.celular.value.trim(),
+      correo: formulario.correo.value.trim(),
+      asunto: formulario.asunto.value,
+      entrega: formulario.entrega.value,
+      mensaje: formulario.mensaje.value.trim()
+    });
+
+    boton.disabled = false;
+    boton.textContent = "Enviar mensaje";
+
+    if (errorEnvio) {                      // falló: se conservan los datos escritos
+      alerta.className = "alerta-formulario alerta-error";
+      alerta.textContent = errorEnvio;
+      alerta.hidden = false;
+      return;
+    }
+
     alerta.className = "alerta-formulario alerta-exito";
     alerta.textContent = "¡Gracias! Tu mensaje fue enviado. Un asesor te responderá pronto.";
     alerta.hidden = false;
