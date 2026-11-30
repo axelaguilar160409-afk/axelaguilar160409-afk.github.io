@@ -1,4 +1,4 @@
-==========================================================
+/* =====================================================================
    ACT 20 - ETAPA 3: Lógica Cliente (JavaScript)
    Archivo: main.js  (vinculado en las 3 páginas con <script defer>)
    ---------------------------------------------------------------------
@@ -18,32 +18,29 @@ document.documentElement.classList.add("js");
 
 
 /* =====================================================================
-   ETAPA 5 (extra): CONEXIÓN A SUPABASE
+   ETAPA 5 (extra): CONEXIÓN A BASE DE DATOS (PHP + MySQL con XAMPP)
    ---------------------------------------------------------------------
-   1. Crea tu proyecto en supabase.com y ejecuta supabase-setup.sql
-   2. Pega aquí tu Project URL y tu PUBLISHABLE key (sb_publishable_...)
-   NUNCA pegues aquí la "secret key" ni la "service_role".
-   La publishable key sí es pública: la protege el RLS de la base de datos.
+   El formulario envía los datos por POST a guardar.php, que los valida
+   en el servidor y los inserta en la tabla "mensajes" de MySQL.
+   Importante: la página debe abrirse desde el servidor de XAMPP
+   (http://localhost/celulared/contacto.html), NO con doble clic.
    ===================================================================== */
-const SUPABASE_URL = "ilaluutajqdtvqxyhtwm";
-const SUPABASE_KEY = "sb_publishable_m4YOq51mspw3GIMDYjHbtw_M2Rm2iXk";
+const API_GUARDAR = "guardar.php";
 
-/* Crea el cliente solo si la librería cargó y ya pusiste tus datos */
-const supabaseListo =
-  typeof window.supabase !== "undefined" &&
-  !SUPABASE_URL.includes("TU-PROYECTO") &&
-  !SUPABASE_KEY.includes("TU_LLAVE");
-const db = supabaseListo ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-
-/* Guarda un mensaje de contacto en la tabla "mensajes".
+/* Envía un mensaje de contacto al servidor.
    Devuelve "" si todo salió bien, o el texto del error. */
 async function guardarMensaje(datos) {
-  if (!db) return "La base de datos aún no está configurada (revisa SUPABASE_URL y SUPABASE_KEY en main.js).";
   try {
-    const { error } = await db.from("mensajes").insert(datos);
-    return error ? "No se pudo enviar el mensaje. Intenta de nuevo." : "";
+    const formData = new FormData();
+    Object.entries(datos).forEach(([clave, valor]) => formData.append(clave, valor));
+
+    const respuesta = await fetch(API_GUARDAR, { method: "POST", body: formData });
+    const resultado = await respuesta.json();   // guardar.php siempre responde JSON
+
+    return resultado.ok ? "" : (resultado.error || "No se pudo enviar el mensaje. Intenta de nuevo.");
   } catch (e) {
-    return "Sin conexión con el servidor. Intenta de nuevo.";
+    // Sin servidor PHP (por ejemplo en GitHub Pages) o sin conexión
+    return "No se pudo conectar con el servidor. Intenta de nuevo más tarde.";
   }
 }
 
@@ -210,7 +207,7 @@ function iniciarFormulario() {
       return;
     }
 
-    // Todo correcto: se guarda el mensaje en Supabase.
+    // Todo correcto: se envía el mensaje a guardar.php (MySQL).
     const boton = formulario.querySelector("button[type=submit]");
     boton.disabled = true;                 // evita envíos dobles
     boton.textContent = "Enviando...";
