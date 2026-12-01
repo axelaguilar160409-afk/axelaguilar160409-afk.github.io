@@ -23,14 +23,19 @@
   <title>Contacto | CelulaRed</title>
   <link rel="stylesheet" href="styles.css">
   <!-- Etapa 3: lógica cliente (menú hamburguesa y validación) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📱%3C/text%3E%3C/svg%3E">
+  <!-- Librería de Supabase (debe cargar ANTES de main.js; si no carga, main.js usa guardar.php) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="main.js" defer></script>
 </head>
 <body>
 
+  <!-- ENCABEZADO GLOBAL: logotipo, botón hamburguesa (lo activa main.js) y menú principal -->
   <header class="encabezado">
     <a class="logo" href="index.html" aria-label="CelulaRed, ir al inicio">Celula<strong>Red</strong></a>
     <!-- Etapa 3: botón hamburguesa (solo visible en móvil; el icono lo pone el CSS) -->
     <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal"></button>
+    <!-- MENÚ PRINCIPAL: en móvil main.js lo muestra u oculta al hacer clic en el botón ☰; aria-current marca la página actual -->
     <nav class="menu" id="menu-principal" aria-label="Menú principal">
       <ul>
         <li><a href="index.html">Inicio</a></li>
@@ -48,7 +53,9 @@
 
     <section class="contacto" aria-label="Formulario de contacto">
 
-      <!-- novalidate NO se usa: así el navegador aplica la validación nativa -->
+      <!-- FORMULARIO: tiene validación nativa de HTML5 (required, pattern, type) y, además, main.js lo valida
+           con JavaScript (agrega novalidate, muestra mensajes de error) y lo envía por POST a guardar.php,
+           que lo guarda en MySQL. -->
       <form class="formulario" action="#" method="post">
         <fieldset>
           <legend>Tus datos</legend>
@@ -96,15 +103,46 @@
           <textarea id="mensaje" name="mensaje" rows="5" required minlength="10" maxlength="500"
                     placeholder="Escribe aquí tu mensaje (mínimo 10 caracteres)"></textarea>
 
+        </fieldset>
+
+        <!-- DOMICILIO DE ENTREGA: permanece oculto (atributo hidden) y main.js lo muestra
+             solo cuando el visitante elige "Entrega a domicilio" en el select anterior.
+             Sus campos se vuelven obligatorios únicamente mientras están visibles. -->
+        <fieldset id="domicilio" hidden>
+          <legend>Domicilio de entrega</legend>
+          <p class="nota">La entrega a domicilio se paga con tarjeta. Al enviar recibirás tu folio y un número de cuenta para realizar el pago (simulación académica).</p>
+
+          <label for="calle">Calle y número</label>
+          <input type="text" id="calle" name="calle" maxlength="80"
+                 placeholder="Ej. Blvd. López Mateos 123" autocomplete="address-line1">
+
+          <label for="colonia">Colonia</label>
+          <input type="text" id="colonia" name="colonia" maxlength="60"
+                 placeholder="Ej. Centro" autocomplete="address-line2">
+
+          <label for="cp">Código postal</label>
+          <!-- 5 dígitos; inputmode numeric abre el teclado numérico en el celular -->
+          <input type="text" id="cp" name="cp" maxlength="5" pattern="[0-9]{5}" inputmode="numeric"
+                 title="Escribe 5 dígitos" placeholder="37000" autocomplete="postal-code">
+
+          <label for="ciudad">Ciudad</label>
+          <input type="text" id="ciudad" name="ciudad" maxlength="60"
+                 placeholder="Ej. León" autocomplete="address-level2">
+        </fieldset>
+
+        <fieldset>
+          <legend>Confirmación</legend>
           <label class="acepto" for="acepto">
             <input type="checkbox" id="acepto" name="acepto" required>
             Acepto el aviso de privacidad
           </label>
         </fieldset>
 
+        <!-- Botón de envío: dispara el evento submit que intercepta main.js -->
         <button class="boton" type="submit">Enviar mensaje</button>
       </form>
 
+      <!-- BARRA LATERAL: datos de la tienda (dirección y horario) -->
       <aside class="datos-tienda" aria-label="Datos de la tienda">
         <h2>Datos de la tienda</h2>
         <address>
@@ -118,6 +156,7 @@
     </section>
   </main>
 
+  <!-- PIE DE PÁGINA GLOBAL: derechos, enlaces de navegación y datos de contacto (se maqueta con Flexbox) -->
   <footer class="pie">
     <p>&copy; 2026 CelulaRed. Proyecto escolar ACT 20.</p>
     <nav aria-label="Enlaces del pie de página">

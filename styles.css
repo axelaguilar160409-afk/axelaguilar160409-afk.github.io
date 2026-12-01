@@ -517,3 +517,27 @@ textarea.valido { border-color: #15803d; }
   .js .menu ul { flex-direction: column; }
   .js .menu a { text-align: center; }
 }
+
+
+/* =====================================================================
+   ETAPA 5: domicilio de entrega y comprobante (folio + cuenta de pago)
+   ===================================================================== */
+
+/* fieldset usa display:grid, lo que anula el atributo hidden: se vuelve a ocultar */
+fieldset[hidden] { display: none; }
+
+.nota { margin: 0 0 var(--espacio-s); font-size: 0.9rem; color: var(--color-texto-suave); }
+
+/* Comprobante que aparece tras enviar el formulario */
+.comprobante {
+  padding: var(--espacio-m);
+  background: #fff;
+  border: 2px solid #15803d;
+  border-radius: var(--radio);
+}
+.comprobante h2 { font-size: 1.2rem; color: #166534; }
+.comprobante dl { display: grid; grid-template-columns: 1fr; gap: 0.15rem; margin: 0 0 var(--espacio-s); }
+.comprobante dt { color: var(--color-texto-suave); font-size: 0.85rem; }
+.comprobante dd { margin: 0 0 var(--espacio-s); font-size: 1.15rem; font-weight: 700; word-break: break-word; }
+.comprobante .folio-valor { font-size: 1.5rem; color: var(--color-primario-oscuro); letter-spacing: 0.05em; }
+.comprobante p { margin: 0; font-size: 0.9rem; color: var(--color-texto-suave); }

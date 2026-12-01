@@ -12,6 +12,7 @@
            article, aside, figure, footer. NO se usa ningún div genérico.
   ===================================================================== -->
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <!-- Necesario para que el diseño sea adaptativo en móviles -->
@@ -21,15 +22,18 @@
   <!-- Hoja de estilos centralizada (Etapa 2) -->
   <link rel="stylesheet" href="styles.css">
   <!-- Etapa 3: lógica cliente (menú hamburguesa y validación) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📱%3C/text%3E%3C/svg%3E">
   <script src="main.js" defer></script>
 </head>
+
 <body>
 
   <!-- ENCABEZADO GLOBAL: logotipo + menú de navegación -->
   <header class="encabezado">
     <a class="logo" href="index.html" aria-label="CelulaRed, ir al inicio">Celula<strong>Red</strong></a>
     <!-- Etapa 3: botón hamburguesa (solo visible en móvil; el icono lo pone el CSS) -->
-    <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal"></button>
+    <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false"
+      aria-controls="menu-principal"></button>
 
     <!-- Menú principal (se maqueta con Flexbox en styles.css) -->
     <nav class="menu" id="menu-principal" aria-label="Menú principal">
@@ -49,7 +53,8 @@
       <article class="banner-texto">
         <p class="etiqueta">Tienda local · Envíos y recoger en tienda</p>
         <h1 id="titulo-banner">Encuentra tu próximo celular sin salir de casa</h1>
-        <p>Consulta modelos disponibles, especificaciones y precios en tiempo real. Aparta el tuyo y recógelo cuando quieras.</p>
+        <p>Consulta modelos disponibles, especificaciones y precios en tiempo real. Aparta el tuyo y recógelo cuando
+          quieras.</p>
         <a class="boton" href="productos.html">Ver catálogo</a>
         <a class="boton boton-claro" href="contacto.html">Hablar con un asesor</a>
       </article>
@@ -89,22 +94,31 @@
       <ul class="catalogo">
         <li>
           <article class="tarjeta">
-            <figure class="foto"><img src="imagenes/galaxy-a55.jpg" alt="Foto del celular Samsung Galaxy A55 5G" width="700" height="700"></figure>
+            <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
+            <figure class="foto"><img src="imagenes/galaxy-a55.jpg" alt="Foto del celular Samsung Galaxy A55 5G"
+                width="700" height="700"></figure>
             <h3>Samsung Galaxy A55 5G</h3>
+            <!-- Precio en pesos mexicanos (MXN) -->
             <p class="precio">$8,499 MXN</p>
           </article>
         </li>
         <li>
           <article class="tarjeta">
-            <figure class="foto"><img src="imagenes/poco-x8-pro-max.jpg" alt="Foto del celular POCO X8 Pro Max" width="387" height="500"></figure>
+            <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
+            <figure class="foto"><img src="imagenes/poco-x8-pro-max.jpg" alt="Foto del celular POCO X8 Pro Max"
+                width="387" height="500"></figure>
             <h3>POCO X8 Pro Max</h3>
+            <!-- Precio en pesos mexicanos (MXN) -->
             <p class="precio">$13,999 MXN</p>
           </article>
         </li>
         <li>
           <article class="tarjeta">
-            <figure class="foto"><img src="imagenes/redmi-note-14-pro-plus.jpg" alt="Foto del celular Xiaomi Redmi Note 14 Pro+ 5G" width="542" height="700"></figure>
+            <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
+            <figure class="foto"><img src="imagenes/redmi-note-14-pro-plus.jpg"
+                alt="Foto del celular Xiaomi Redmi Note 14 Pro+ 5G" width="542" height="700"></figure>
             <h3>Xiaomi Redmi Note 14 Pro+ 5G</h3>
+            <!-- Precio en pesos mexicanos (MXN) -->
             <p class="precio">$8,999 MXN</p>
           </article>
         </li>
@@ -133,4 +147,5 @@
   </footer>
 
 </body>
+
 </html>

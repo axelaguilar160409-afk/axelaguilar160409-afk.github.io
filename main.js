@@ -1,6 +1,6 @@
 /* =====================================================================
-   ACT 20 - ETAPA 3: Lógica Cliente (JavaScript)
-   Archivo: main.js  (vinculado en las 3 páginas con <script defer>)
+   ACT 20 - ETAPAS 3 y 5: Lógica Cliente (JavaScript) + envío a la base de datos
+   Archivo: main.js  (vinculado en las 3 páginas con <script src="main.js" defer>)
    ---------------------------------------------------------------------
    Puntos de la rúbrica que cubre este archivo:
      [E3-1] main.js vinculado a index.html, productos.html y contacto.html
@@ -8,6 +8,14 @@
      [E3-3] Validación JS completa del formulario de contacto antes del envío
      [E3-4] Validación efectiva de email, teléfono y campos obligatorios,
             con mensajes visuales (texto de error + alerta resumen)
+     [E5]   Envío del formulario a la base de datos (Supabase o guardar.php con PHP + MySQL)
+   ---------------------------------------------------------------------
+   Estructura del archivo:
+     1. guardarMensaje()     -> envía los datos a guardar.php con fetch
+     2. iniciarMenu()        -> menú hamburguesa (clic, tecla Esc, cambio de tamaño)
+     3. reglas / validarCampo() / mostrarError() -> validación campo por campo
+     4. iniciarFormulario()  -> evento submit, alertas y envío
+     5. DOMContentLoaded     -> arranca todo cuando el HTML ya cargó
    ===================================================================== */
 
 "use strict"; // modo estricto: evita errores silenciosos
@@ -18,29 +26,66 @@ document.documentElement.classList.add("js");
 
 
 /* =====================================================================
-   ETAPA 5 (extra): CONEXIÓN A BASE DE DATOS (PHP + MySQL con XAMPP)
+   ETAPA 5 (extra): CONEXIÓN A BASE DE DATOS
    ---------------------------------------------------------------------
-   El formulario envía los datos por POST a guardar.php, que los valida
-   en el servidor y los inserta en la tabla "mensajes" de MySQL.
-   Importante: la página debe abrirse desde el servidor de XAMPP
-   (http://localhost/celulared/contacto.html), NO con doble clic.
+   Hay DOS destinos para guardar las solicitudes del formulario:
+     A) SUPABASE (PostgreSQL en la nube): funciona también en GitHub Pages.
+        Se llama a la función registrar_mensaje de la base de datos, que valida,
+        guarda, genera el folio y (si es a domicilio) la cuenta de pago.
+     B) PHP + MySQL (XAMPP): guardar.php hace lo mismo en el servidor local.
+   Se usa Supabase cuando USAR_SUPABASE es true y la librería cargó; si no,
+   se usa guardar.php. Para la demostración en XAMPP basta con poner false.
+   (Para el modo B la página debe abrirse en http://localhost/celulared/...)
    ===================================================================== */
+const SUPABASE_URL = "https://igxrqntowemmnkyqnjeq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_7ul2egikdEft01-8_kluhw_8FU_F5bS";   // llave PÚBLICA (publishable): la protege RLS
+const USAR_SUPABASE = true;
 const API_GUARDAR = "guardar.php";
 
-/* Envía un mensaje de contacto al servidor.
-   Devuelve "" si todo salió bien, o el texto del error. */
+/* Cliente de Supabase (null si la librería no cargó o se desactivó) */
+const db = (USAR_SUPABASE && typeof window.supabase !== "undefined")
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+/* Envía una solicitud de contacto.
+   Devuelve un objeto:
+     { ok: true,  folio: "CR-...", cuenta: "..." }  -> se guardó (cuenta viene vacía si no hay entrega a domicilio)
+     { ok: false, error: "texto del error" }        -> falló */
 async function guardarMensaje(datos) {
   try {
-    const formData = new FormData();
-    Object.entries(datos).forEach(([clave, valor]) => formData.append(clave, valor));
+    let resultado;
 
-    const respuesta = await fetch(API_GUARDAR, { method: "POST", body: formData });
-    const resultado = await respuesta.json();   // guardar.php siempre responde JSON
+    if (db) {
+      // Modo A: función registrar_mensaje de Supabase (los parámetros empiezan con p_)
+      const { data, error } = await db.rpc("registrar_mensaje", {
+        p_nombre: datos.nombre,
+        p_celular: datos.celular,
+        p_correo: datos.correo,
+        p_asunto: datos.asunto,
+        p_entrega: datos.entrega,
+        p_mensaje: datos.mensaje,
+        p_calle: datos.calle || null,
+        p_colonia: datos.colonia || null,
+        p_cp: datos.cp || null,
+        p_ciudad: datos.ciudad || null
+      });
+      if (error) throw error;
+      resultado = data;
+    } else {
+      // Modo B: guardar.php (PHP + MySQL), siempre responde JSON
+      const formData = new FormData();
+      Object.entries(datos).forEach(([clave, valor]) => formData.append(clave, valor));
+      const respuesta = await fetch(API_GUARDAR, { method: "POST", body: formData });
+      resultado = await respuesta.json();
+    }
 
-    return resultado.ok ? "" : (resultado.error || "No se pudo enviar el mensaje. Intenta de nuevo.");
+    if (!resultado.ok) {
+      return { ok: false, error: resultado.error || "No se pudo enviar el mensaje. Intenta de nuevo." };
+    }
+    return { ok: true, folio: resultado.folio, cuenta: resultado.cuenta || "" };
   } catch (e) {
-    // Sin servidor PHP (por ejemplo en GitHub Pages) o sin conexión
-    return "No se pudo conectar con el servidor. Intenta de nuevo más tarde.";
+    // Sin conexión, sin servidor PHP o error de la base de datos
+    return { ok: false, error: "No se pudo conectar con el servidor. Intenta de nuevo más tarde." };
   }
 }
 
@@ -92,6 +137,7 @@ function iniciarMenu() {
 /* Expresiones regulares */
 const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]+$/;        // solo letras y espacios
 const REGEX_CELULAR = /^[0-9]{10}$/;                       // exactamente 10 dígitos
+const REGEX_CP = /^[0-9]{5}$/;                             // código postal de 5 dígitos
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;    // usuario@dominio.ext
 
 /* Reglas por campo: cada función devuelve "" si es válido,
@@ -126,6 +172,31 @@ const reglas = {
     const v = valor.trim();
     if (v === "") return "El mensaje es obligatorio.";
     if (v.length < 10) return "El mensaje debe tener al menos 10 caracteres.";
+    return "";
+  },
+  /* Campos del domicilio (solo se validan cuando están visibles) */
+  calle(valor) {
+    const v = valor.trim();
+    if (v === "") return "La calle y el número son obligatorios.";
+    if (v.length < 5) return "Escribe la calle y el número completos (mínimo 5 caracteres).";
+    return "";
+  },
+  colonia(valor) {
+    const v = valor.trim();
+    if (v === "") return "La colonia es obligatoria.";
+    if (v.length < 3) return "Escribe el nombre de la colonia.";
+    return "";
+  },
+  cp(valor) {
+    const v = valor.trim();
+    if (v === "") return "El código postal es obligatorio.";
+    if (!REGEX_CP.test(v)) return "El código postal debe tener exactamente 5 dígitos.";
+    return "";
+  },
+  ciudad(valor) {
+    const v = valor.trim();
+    if (v === "") return "La ciudad es obligatoria.";
+    if (v.length < 3) return "Escribe el nombre de la ciudad.";
     return "";
   },
   acepto(_valor, campo) {
@@ -166,6 +237,45 @@ function validarCampo(campo) {
   return error === "";
 }
 
+/* Muestra el comprobante después de enviar: número de folio y, si eligió entrega
+   a domicilio, el número de cuenta para el pago y el domicilio capturado.
+   Se arma con textContent (nunca innerHTML) para que lo escrito por el usuario no se ejecute como código. */
+function mostrarComprobante(alerta, resultado, datos) {
+  const caja = document.createElement("section");
+  caja.id = "comprobante";
+  caja.className = "comprobante";
+  caja.setAttribute("aria-label", "Comprobante de tu solicitud");
+
+  const titulo = document.createElement("h2");
+  titulo.textContent = "Comprobante de tu solicitud";
+  caja.appendChild(titulo);
+
+  const lista = document.createElement("dl");
+  function fila(etiqueta, valor, clase) {
+    const dt = document.createElement("dt");
+    dt.textContent = etiqueta;
+    const dd = document.createElement("dd");
+    dd.textContent = valor;
+    if (clase) dd.className = clase;
+    lista.append(dt, dd);
+  }
+
+  fila("Número de folio", resultado.folio, "folio-valor");
+  if (resultado.cuenta) {   // solo viene cuando la entrega es a domicilio
+    fila("Número de cuenta para el pago con tarjeta", resultado.cuenta);
+    fila("Domicilio de entrega", datos.calle + ", " + datos.colonia + ", C.P. " + datos.cp + ", " + datos.ciudad);
+  }
+  caja.appendChild(lista);
+
+  const nota = document.createElement("p");
+  nota.textContent = resultado.cuenta
+    ? "Guarda tu folio y tu número de cuenta. Esta cuenta es ficticia (simulación académica): no se realiza ningún cargo real."
+    : "Guarda tu folio: con él un asesor dará seguimiento a tu solicitud.";
+  caja.appendChild(nota);
+
+  alerta.insertAdjacentElement("afterend", caja);
+}
+
 function iniciarFormulario() {
   const formulario = document.querySelector(".formulario");
   if (!formulario) return; // solo existe en contacto.html
@@ -174,6 +284,28 @@ function iniciarFormulario() {
   formulario.setAttribute("novalidate", "");
 
   const campos = Array.from(formulario.querySelectorAll("input, select, textarea"));
+
+  /* ---------- Domicilio de entrega: se muestra solo si elige "Entrega a domicilio" ---------- */
+  const selectEntrega = formulario.entrega;
+  const domicilio = document.getElementById("domicilio");
+  const camposDomicilio = domicilio ? Array.from(domicilio.querySelectorAll("input")) : [];
+
+  function actualizarDomicilio() {
+    if (!domicilio) return;
+    const visible = selectEntrega.value === "domicilio";
+    domicilio.hidden = !visible;
+    camposDomicilio.forEach((campo) => {
+      campo.required = visible;               // obligatorio solo mientras está visible
+      if (!visible) {                         // al ocultarlo se limpian errores y estilos
+        campo.classList.remove("valido", "invalido");
+        campo.removeAttribute("aria-invalid");
+        const aviso = document.getElementById("error-" + campo.id);
+        if (aviso) aviso.hidden = true;
+      }
+    });
+  }
+  selectEntrega.addEventListener("change", actualizarDomicilio);
+  actualizarDomicilio();
 
   // Caja de alertas (resumen general). role="alert" la anuncia a lectores de pantalla.
   const alerta = document.createElement("p");
@@ -196,7 +328,9 @@ function iniciarFormulario() {
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault(); // detiene el envío hasta validar
 
-    const invalidos = campos.filter((campo) => !validarCampo(campo));
+    // Solo se validan los campos visibles (el domicilio se omite si no hay entrega a domicilio)
+    const activos = campos.filter((campo) => !campo.closest("fieldset[hidden]"));
+    const invalidos = activos.filter((campo) => !validarCampo(campo));
 
     if (invalidos.length > 0) {
       alerta.className = "alerta-formulario alerta-error";
@@ -212,21 +346,33 @@ function iniciarFormulario() {
     boton.disabled = true;                 // evita envíos dobles
     boton.textContent = "Enviando...";
 
-    const errorEnvio = await guardarMensaje({
+    // Datos que se envían a guardar.php
+    const datos = {
       nombre: formulario.nombre.value.trim(),
       celular: formulario.celular.value.trim(),
       correo: formulario.correo.value.trim(),
       asunto: formulario.asunto.value,
       entrega: formulario.entrega.value,
       mensaje: formulario.mensaje.value.trim()
-    });
+    };
+    if (datos.entrega === "domicilio") {      // el domicilio solo viaja si es entrega a domicilio
+      datos.calle = formulario.calle.value.trim();
+      datos.colonia = formulario.colonia.value.trim();
+      datos.cp = formulario.cp.value.trim();
+      datos.ciudad = formulario.ciudad.value.trim();
+    }
+
+    const resultado = await guardarMensaje(datos);
 
     boton.disabled = false;
     boton.textContent = "Enviar mensaje";
 
-    if (errorEnvio) {                      // falló: se conservan los datos escritos
+    const anterior = document.getElementById("comprobante");   // quita un comprobante previo
+    if (anterior) anterior.remove();
+
+    if (!resultado.ok) {                   // falló: se conservan los datos escritos
       alerta.className = "alerta-formulario alerta-error";
-      alerta.textContent = errorEnvio;
+      alerta.textContent = resultado.error;
       alerta.hidden = false;
       return;
     }
@@ -234,7 +380,9 @@ function iniciarFormulario() {
     alerta.className = "alerta-formulario alerta-exito";
     alerta.textContent = "¡Gracias! Tu mensaje fue enviado. Un asesor te responderá pronto.";
     alerta.hidden = false;
+    mostrarComprobante(alerta, resultado, datos);   // folio (y cuenta si es a domicilio)
     formulario.reset();
+    actualizarDomicilio();                          // vuelve a ocultar el domicilio
 
     // Limpia los estilos y mensajes de validación
     campos.forEach((campo) => {
