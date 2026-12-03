@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  ACT 20 - 1RA. EVAL. PROY. FINAL
+  ETAPA 1: Maquetación base (HTML5)
+  Archivo: index.html  ->  Landing Page con menú y banner
+  Proyecto: Escaparate virtual de una tienda local de celulares
+  ---------------------------------------------------------------------
+  Puntos de la rúbrica que cubre este archivo:
+    [E1-1] Landing Page con menú (<nav>) y banner (<section class="banner">)
+    [E1-4] 100% etiquetas semánticas: header, nav, main, section,
+           article, aside, figure, footer. NO se usa ningún div genérico.
+  ===================================================================== -->
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <!-- Necesario para que el diseño sea adaptativo en móviles -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="CelulaRed: catálogo de celulares, especificaciones y precios sin salir de casa.">
+  <title>CelulaRed | Tu tienda de celulares</title>
+  <!-- Hoja de estilos centralizada (Etapa 2) -->
+  <link rel="stylesheet" href="styles.css">
+  <!-- Etapa 3: lógica cliente (menú hamburguesa y validación) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📱%3C/text%3E%3C/svg%3E">
+  <!-- Librería de Supabase (debe cargar ANTES de main.js; si no carga, main.js usa guardar.php o desactiva las funciones de base de datos) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="main.js" defer></script>
+</head>
+
+<body>
+
+  <!-- ENCABEZADO GLOBAL: logotipo + menú de navegación -->
+  <header class="encabezado">
+    <a class="logo" href="index.html" aria-label="CelulaRed, ir al inicio">Celula<strong>Red</strong></a>
+    <!-- Etapa 3: botón hamburguesa (solo visible en móvil; el icono lo pone el CSS) -->
+    <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false"
+      aria-controls="menu-principal"></button>
+
+    <!-- Menú principal (se maqueta con Flexbox en styles.css) -->
+    <nav class="menu" id="menu-principal" aria-label="Menú principal">
+      <ul>
+        <li><a href="index.html" aria-current="page">Inicio</a></li>
+        <li><a href="productos.html">Productos</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL (una sola etiqueta <main> por página) -->
+  <main>
+
+    <!-- BANNER: mensaje principal + llamada a la acción -->
+    <section class="banner" aria-labelledby="titulo-banner">
+      <article class="banner-texto">
+        <p class="etiqueta">Tienda local · Envíos y recoger en tienda</p>
+        <h1 id="titulo-banner">Encuentra tu próximo celular sin salir de casa</h1>
+        <p>Consulta modelos disponibles, especificaciones y precios en tiempo real. Aparta el tuyo y recógelo cuando
+          quieras.</p>
+        <a class="boton" href="productos.html">Ver catálogo</a>
+        <a class="boton boton-claro" href="contacto.html">Hablar con un asesor</a>
+      </article>
+      <figure class="banner-imagen" aria-label="Foto de un celular destacado">
+        <img src="imagenes/nothing-phone.jpg" alt="Foto del celular Nothing Phone (3)" width="575" height="700">
+      </figure>
+    </section>
+
+    <!-- BENEFICIOS: las 3 necesidades de la empresa -->
+    <section class="beneficios" aria-labelledby="titulo-beneficios">
+      <h2 id="titulo-beneficios">¿Por qué comprar con nosotros?</h2>
+      <ul class="lista-beneficios">
+        <li>
+          <article>
+            <h3>Escaparate virtual</h3>
+            <p>Revisa modelos, especificaciones y precios desde tu casa.</p>
+          </article>
+        </li>
+        <li>
+          <article>
+            <h3>Inventario confiable</h3>
+            <p>Solo mostramos lo que realmente tenemos en existencia.</p>
+          </article>
+        </li>
+        <li>
+          <article>
+            <h3>Compra segura</h3>
+            <p>Sitio con certificado HTTPS y múltiples formas de pago.</p>
+          </article>
+        </li>
+      </ul>
+    </section>
+
+    <!-- DESTACADOS -->
+    <section class="destacados" aria-labelledby="titulo-destacados">
+      <h2 id="titulo-destacados">Modelos destacados</h2>
+      <ul class="catalogo">
+        <li>
+          <article class="tarjeta" data-producto-id="2">
+            <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
+            <figure class="foto"><img src="imagenes/galaxy-a55.jpg" alt="Foto del celular Samsung Galaxy A55 5G"
+                width="700" height="700"></figure>
+            <h3>Samsung Galaxy A55 5G</h3>
+            <!-- Precio en pesos mexicanos (MXN) -->
+            <p class="precio">$8,499 MXN</p>
+            <a class="boton boton-comprar" href="comprar.html?producto=2">Comprar ahora</a>
+          </article>
+        </li>
+        <li>
+          <article class="tarjeta" data-producto-id="3">
+            <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
+            <figure class="foto"><img src="imagenes/poco-x8-pro-max.jpg" alt="Foto del celular POCO X8 Pro Max"
+                width="387" height="500"></figure>
+            <h3>POCO X8 Pro Max</h3>
+            <!-- Precio en pesos mexicanos (MXN) -->
+            <p class="precio">$13,999 MXN</p>
+            <a class="boton boton-comprar" href="comprar.html?producto=3">Comprar ahora</a>
+          </article>
+        </li>
+        <li>
+          <article class="tarjeta" data-producto-id="4">
+            <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
+            <figure class="foto"><img src="imagenes/redmi-note-14-pro-plus.jpg"
+                alt="Foto del celular Xiaomi Redmi Note 14 Pro+ 5G" width="542" height="700"></figure>
+            <h3>Xiaomi Redmi Note 14 Pro+ 5G</h3>
+            <!-- Precio en pesos mexicanos (MXN) -->
+            <p class="precio">$8,999 MXN</p>
+            <a class="boton boton-comprar" href="comprar.html?producto=4">Comprar ahora</a>
+          </article>
+        </li>
+      </ul>
+    </section>
+
+    <!-- BARRA LATERAL INFORMATIVA -->
+    <aside class="aviso" aria-label="Horario de la tienda">
+      <h2>Visítanos</h2>
+      <p>Lunes a sábado de 10:00 a 20:00 h · León GTO.</p>
+    </aside>
+
+  </main>
+
+  <!-- PIE DE PÁGINA GLOBAL (Flexbox) -->
+  <footer class="pie">
+    <p>&copy; 2026 CelulaRed. Proyecto escolar ACT 20.</p>
+    <nav aria-label="Enlaces del pie de página">
+      <ul>
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="productos.html">Productos</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+    </nav>
+    <address>Tel. 444 000 0000 · ventas@celulared.com</address>
+  </footer>
+
+</body>
+
+</html>

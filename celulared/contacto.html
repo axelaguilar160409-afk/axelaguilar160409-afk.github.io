@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<!--
+  =====================================================================
+  ACT 20 - ETAPA 1: Maquetación base (HTML5)
+  Archivo: contacto.html  ->  Formulario con inputs, select, textarea
+                              y validación nativa
+  ---------------------------------------------------------------------
+  Puntos de la rúbrica que cubre este archivo:
+    [E1-3] Formulario con:
+           - inputs  (text, tel, email, checkbox)
+           - select  (asunto y modo de entrega)
+           - textarea (mensaje)
+           - validación NATIVA de HTML5 (sin JavaScript):
+             required, minlength, maxlength, pattern, type="email",
+             type="tel", title (mensaje de ayuda).
+    [E1-4] Solo etiquetas semánticas: form, fieldset, legend, label.
+  ===================================================================== -->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Contacta a CelulaRed para apartar un celular o resolver dudas.">
+  <title>Contacto | CelulaRed</title>
+  <link rel="stylesheet" href="styles.css">
+  <!-- Etapa 3: lógica cliente (menú hamburguesa y validación) -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📱%3C/text%3E%3C/svg%3E">
+  <!-- Librería de Supabase (debe cargar ANTES de main.js; si no carga, main.js usa guardar.php) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+
+  <!-- ENCABEZADO GLOBAL: logotipo, botón hamburguesa (lo activa main.js) y menú principal -->
+  <header class="encabezado">
+    <a class="logo" href="index.html" aria-label="CelulaRed, ir al inicio">Celula<strong>Red</strong></a>
+    <!-- Etapa 3: botón hamburguesa (solo visible en móvil; el icono lo pone el CSS) -->
+    <button class="menu-toggle" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu-principal"></button>
+    <!-- MENÚ PRINCIPAL: en móvil main.js lo muestra u oculta al hacer clic en el botón ☰; aria-current marca la página actual -->
+    <nav class="menu" id="menu-principal" aria-label="Menú principal">
+      <ul>
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="productos.html">Productos</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="contacto.html" aria-current="page">Contacto</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section class="cabecera-pagina" aria-labelledby="titulo-contacto">
+      <h1 id="titulo-contacto">Contáctanos</h1>
+      <p>Cuéntanos qué celular buscas y un asesor te responderá.</p>
+    </section>
+
+    <section class="contacto" aria-label="Formulario de contacto">
+
+      <!-- FORMULARIO: tiene validación nativa de HTML5 (required, pattern, type) y, además, main.js lo valida
+           con JavaScript (agrega novalidate, muestra mensajes de error) y lo envía por POST a guardar.php,
+           que lo guarda en MySQL. -->
+      <form class="formulario" id="form-contacto" action="#" method="post">
+        <fieldset>
+          <legend>Tus datos</legend>
+
+          <label for="nombre">Nombre completo</label>
+          <!-- required + minlength + pattern (solo letras y espacios) -->
+          <input type="text" id="nombre" name="nombre" required minlength="5" maxlength="60"
+                 pattern="[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]+"
+                 title="Escribe tu nombre completo, solo letras (mínimo 5 caracteres)"
+                 placeholder="Ej. María López López" autocomplete="name">
+
+          <label for="celular">Número de celular</label>
+          <!-- type="tel" + pattern de 10 dígitos -->
+          <input type="tel" id="celular" name="celular" required pattern="[0-9]{10}"
+                 title="Escribe 10 dígitos, sin espacios ni guiones"
+                 placeholder="4441234567" inputmode="numeric" autocomplete="tel">
+
+          <label for="correo">Correo electrónico</label>
+          <!-- type="email": el navegador valida el formato -->
+          <input type="email" id="correo" name="correo" required
+                 placeholder="tucorreo@ejemplo.com" autocomplete="email">
+        </fieldset>
+
+        <fieldset>
+          <legend>Tu consulta</legend>
+
+          <label for="asunto">Asunto</label>
+          <!-- select con required: el valor vacío obliga a elegir una opción -->
+          <select id="asunto" name="asunto" required>
+            <option value="">Selecciona una opción</option>
+            <option value="cotizacion">Cotización de un modelo</option>
+            <option value="apartado">Apartar un celular</option>
+            <option value="pedido">Estado de mi pedido</option>
+            <option value="otro">Otro</option>
+          </select>
+
+          <label for="entrega">Modo de entrega preferido</label>
+          <select id="entrega" name="entrega" required>
+            <option value="">Selecciona una opción</option>
+            <option value="domicilio">Entrega a domicilio</option>
+            <option value="tienda">Recoger en la tienda</option>
+          </select>
+
+          <label for="mensaje">Mensaje</label>
+          <textarea id="mensaje" name="mensaje" rows="5" required minlength="10" maxlength="500"
+                    placeholder="Escribe aquí tu mensaje (mínimo 10 caracteres)"></textarea>
+
+        </fieldset>
+
+        <!-- DOMICILIO DE ENTREGA: permanece oculto (atributo hidden) y main.js lo muestra
+             solo cuando el visitante elige "Entrega a domicilio" en el select anterior.
+             Sus campos se vuelven obligatorios únicamente mientras están visibles. -->
+        <fieldset id="domicilio" hidden>
+          <legend>Domicilio de entrega</legend>
+          <p class="nota">La entrega a domicilio se paga con tarjeta. Al enviar recibirás tu folio y un número de cuenta para realizar el pago (simulación académica).</p>
+
+          <label for="calle">Calle y número</label>
+          <input type="text" id="calle" name="calle" maxlength="80"
+                 placeholder="Ej. Blvd. López Mateos 123" autocomplete="address-line1">
+
+          <label for="colonia">Colonia</label>
+          <input type="text" id="colonia" name="colonia" maxlength="60"
+                 placeholder="Ej. Centro" autocomplete="address-line2">
+
+          <label for="cp">Código postal</label>
+          <!-- 5 dígitos; inputmode numeric abre el teclado numérico en el celular -->
+          <input type="text" id="cp" name="cp" maxlength="5" pattern="[0-9]{5}" inputmode="numeric"
+                 title="Escribe 5 dígitos" placeholder="37000" autocomplete="postal-code">
+
+          <label for="ciudad">Ciudad</label>
+          <input type="text" id="ciudad" name="ciudad" maxlength="60"
+                 placeholder="Ej. León" autocomplete="address-level2">
+        </fieldset>
+
+        <fieldset>
+          <legend>Confirmación</legend>
+          <label class="acepto" for="acepto">
+            <input type="checkbox" id="acepto" name="acepto" required>
+            Acepto el aviso de privacidad
+          </label>
+        </fieldset>
+
+        <!-- Botón de envío: dispara el evento submit que intercepta main.js -->
+        <button class="boton" type="submit">Enviar mensaje</button>
+      </form>
+
+      <!-- BARRA LATERAL: datos de la tienda (dirección y horario) -->
+      <aside class="datos-tienda" aria-label="Datos de la tienda">
+        <h2>Datos de la tienda</h2>
+        <address>
+          Av. LOPEZ MATEOS, Centro<br>
+          leon GTO<br>
+          Tel. 444 000 0000
+        </address>
+        <p>Lunes a sábado de 10:00 a 20:00 h</p>
+      </aside>
+
+    </section>
+  </main>
+
+  <!-- PIE DE PÁGINA GLOBAL: derechos, enlaces de navegación y datos de contacto (se maqueta con Flexbox) -->
+  <footer class="pie">
+    <p>&copy; 2026 CelulaRed. Proyecto escolar ACT 20.</p>
+    <nav aria-label="Enlaces del pie de página">
+      <ul>
+        <li><a href="index.html">Inicio</a></li>
+        <li><a href="productos.html">Productos</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
+        <li><a href="contacto.html">Contacto</a></li>
+      </ul>
+    </nav>
+    <address>Tel. 444 000 0000 · ventas@celulared.com</address>
+  </footer>
+
+</body>
+</html>

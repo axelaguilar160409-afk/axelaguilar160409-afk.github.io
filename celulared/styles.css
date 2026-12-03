@@ -1,0 +1,578 @@
+/* =====================================================================
+   ACT 20 - ETAPA 2: Estilos y Responsive (CSS3)
+   Archivo: styles.css  (hoja de estilos CENTRALIZADA: la usan las 3 páginas)
+   ---------------------------------------------------------------------
+   Puntos de la rúbrica:
+     [E2-1] Variables CSS en :root (colores, espacios, radios, fuentes)
+     [E2-2] Flexbox para Nav/Header y Footer
+     [E2-3] Grid para el Catálogo (.catalogo)
+     [E2-4] Media Queries: Móvil (<768px), Tablet (768-1023px), Laptop (>=1024px)
+     [E2-5] Diseño adaptativo SIN desbordamiento horizontal en móviles
+   Enfoque: "mobile first" -> los estilos base son los de móvil y se
+   amplían con min-width.
+   ===================================================================== */
+
+
+/* ---------- [E2-1] 1. VARIABLES (centralizan el diseño) ---------- */
+:root {
+  /* Colores */
+  --color-primario: #1d4ed8;       /* azul de marca */
+  --color-primario-oscuro: #1e3a8a;
+  --color-acento: #f59e0b;         /* naranja para precios y detalles */
+  --color-fondo: #f3f5fa;
+  --color-superficie: #ffffff;
+  --color-texto: #1f2937;
+  --color-texto-suave: #5b6472;
+  --color-borde: #d9dee8;
+  --color-alerta: #b91c1c;
+
+  /* Espaciado y forma */
+  --espacio-s: 0.5rem;
+  --espacio-m: 1rem;
+  --espacio-l: 2rem;
+  --espacio-xl: 3rem;
+  --radio: 14px;
+  --sombra: 0 4px 14px rgba(15, 23, 42, 0.08);
+
+  /* Tipografía */
+  --fuente: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+
+  /* Ancho máximo del contenido */
+  --ancho-max: 1120px;
+}
+
+
+/* ---------- 2. RESET Y BASE ---------- */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;   /* el padding no suma al ancho: evita desbordes */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--fuente);
+  color: var(--color-texto);
+  background: var(--color-fondo);
+  line-height: 1.55;
+  overflow-x: hidden;       /* red de seguridad contra scroll horizontal */
+}
+
+img, svg, figure { max-width: 100%; }
+
+h1, h2, h3 { line-height: 1.2; margin: 0 0 var(--espacio-s); }
+h1 { font-size: 1.8rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.1rem; }
+p  { margin: 0 0 var(--espacio-m); }
+
+a { color: var(--color-primario); }
+ul { margin: 0; padding: 0; list-style: none; }
+
+/* Cada sección principal se centra y respeta márgenes laterales */
+main > section,
+main > aside {
+  width: 100%;
+  max-width: var(--ancho-max);
+  margin: 0 auto;
+  padding: var(--espacio-l) var(--espacio-m);
+}
+
+
+/* ---------- [E2-2] 3. ENCABEZADO Y MENÚ (FLEXBOX) ---------- */
+.encabezado {
+  display: flex;                 /* Flexbox */
+  flex-direction: column;        /* móvil: logo arriba, menú abajo */
+  align-items: center;
+  gap: var(--espacio-s);
+  padding: var(--espacio-m);
+  background: var(--color-superficie);
+  border-bottom: 1px solid var(--color-borde);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.logo {
+  font-size: 1.5rem;
+  font-weight: 400;
+  text-decoration: none;
+  color: var(--color-texto);
+}
+.logo strong { color: var(--color-primario); }
+
+.menu ul {
+  display: flex;                 /* Flexbox */
+  flex-wrap: wrap;               /* si no caben, bajan de línea (sin desbordar) */
+  justify-content: center;
+  gap: var(--espacio-s);
+}
+
+.menu a {
+  display: block;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  text-decoration: none;
+  color: var(--color-texto);
+  font-weight: 600;
+}
+.menu a:hover,
+.menu a[aria-current="page"] {
+  background: var(--color-primario);
+  color: #fff;
+}
+
+
+/* ---------- 4. BOTONES ---------- */
+.boton {
+  display: inline-block;
+  padding: 0.75rem 1.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-primario);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.boton:hover { background: var(--color-primario-oscuro); }
+.boton-claro { background: transparent; color: var(--color-primario); border: 2px solid var(--color-primario); }
+.boton-claro:hover { background: var(--color-primario); color: #fff; }
+
+
+/* ---------- 5. BANNER (landing) ---------- */
+.banner {
+  display: flex;
+  flex-direction: column;        /* móvil: texto y luego imagen */
+  align-items: center;
+  gap: var(--espacio-l);
+  text-align: center;
+}
+.banner-texto .boton { margin: 0 0.25rem 0.5rem; }
+
+.etiqueta {
+  display: inline-block;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: #dbe5ff;
+  color: var(--color-primario-oscuro);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.banner-imagen { margin: 0; display: grid; place-items: center; }
+.banner-imagen img {
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+/* Celular dibujado solo con CSS (no requiere imágenes externas) */
+.telefono {
+  position: relative;
+  display: block;
+  width: 110px;
+  aspect-ratio: 9 / 18;
+  border-radius: 20px;
+  background: linear-gradient(160deg, var(--color-primario), #60a5fa);
+  border: 5px solid #111827;
+  box-shadow: var(--sombra);
+}
+.telefono::before {                 /* "notch" de cámara */
+  content: "";
+  position: absolute;
+  top: 6px; left: 50%;
+  width: 28%; height: 5px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: #111827;
+}
+.telefono::after {                  /* destello decorativo de la pantalla */
+  content: "";
+  position: absolute;
+  inset: 18% 14% auto auto;
+  width: 40%; aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+
+/* ---------- 6. BENEFICIOS ---------- */
+.lista-beneficios {
+  display: grid;
+  grid-template-columns: 1fr;    /* móvil: 1 columna */
+  gap: var(--espacio-m);
+}
+.lista-beneficios article {
+  height: 100%;
+  padding: var(--espacio-m);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-left: 5px solid var(--color-acento);
+  border-radius: var(--radio);
+}
+.lista-beneficios p { margin: 0; color: var(--color-texto-suave); }
+
+
+/* ---------- [E2-3] 7. CATÁLOGO (CSS GRID) ---------- */
+.catalogo {
+  display: grid;                          /* Grid */
+  grid-template-columns: 1fr;             /* móvil: 1 columna */
+  gap: var(--espacio-m);
+}
+
+.tarjeta {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: var(--espacio-m);
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}
+
+.foto {
+  margin: 0 0 var(--espacio-m);
+  padding: var(--espacio-s);
+  display: grid;
+  place-items: center;
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: calc(var(--radio) - 4px);
+}
+/* Fotos reales: misma altura en todas las tarjetas, sin deformarse */
+.foto img {
+  width: 100%;
+  height: 240px;
+  object-fit: contain;
+}
+
+.specs {
+  display: grid;
+  grid-template-columns: auto 1fr;        /* etiqueta | valor */
+  gap: 0.25rem var(--espacio-m);
+  margin: 0 0 var(--espacio-m);
+  font-size: 0.92rem;
+}
+.specs dt { color: var(--color-texto-suave); }
+.specs dd { margin: 0; font-weight: 600; text-align: right; }
+
+.precio {
+  margin: auto 0 0.25rem;                 /* empuja el precio al fondo de la tarjeta */
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--color-primario-oscuro);
+}
+.stock { margin: 0; font-size: 0.85rem; color: var(--color-texto-suave); }
+.stock.agotandose { color: var(--color-alerta); font-weight: 600; }
+
+
+/* ---------- 8. CABECERA DE PÁGINA, AVISO ---------- */
+.cabecera-pagina { text-align: center; }
+.cabecera-pagina p { color: var(--color-texto-suave); }
+
+.aviso,
+.datos-tienda {
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+main > aside.aviso {
+  margin-block: var(--espacio-m) var(--espacio-l);
+  padding: var(--espacio-m);
+  width: calc(100% - 2 * var(--espacio-m));
+}
+
+
+/* ---------- 9. FORMULARIO DE CONTACTO ---------- */
+.contacto {
+  display: grid;
+  grid-template-columns: 1fr;             /* móvil: formulario y luego datos */
+  gap: var(--espacio-l);
+}
+
+.formulario {
+  display: grid;
+  gap: var(--espacio-m);
+}
+
+fieldset {
+  margin: 0;
+  padding: var(--espacio-m);
+  min-width: 0;                           /* evita que el fieldset desborde en móvil */
+  display: grid;
+  gap: 0.35rem;
+  background: var(--color-superficie);
+  border: 1px solid var(--color-borde);
+  border-radius: var(--radio);
+}
+legend { padding: 0 var(--espacio-s); font-weight: 700; color: var(--color-primario-oscuro); }
+
+label { font-weight: 600; margin-top: var(--espacio-s); }
+
+input[type="text"],
+input[type="tel"],
+input[type="email"],
+select,
+textarea {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+}
+textarea { resize: vertical; }
+
+input:focus,
+select:focus,
+textarea:focus,
+a:focus-visible,
+.boton:focus-visible {
+  outline: 3px solid var(--color-acento);
+  outline-offset: 2px;
+}
+
+/* Retroalimentación visual de la validación nativa (solo tras escribir) */
+input:user-invalid,
+select:user-invalid,
+textarea:user-invalid { border-color: var(--color-alerta); }
+input:user-valid,
+select:user-valid,
+textarea:user-valid { border-color: #15803d; }
+
+.acepto {
+  display: flex;                          /* Flexbox: casilla + texto alineados */
+  align-items: center;
+  gap: var(--espacio-s);
+  font-weight: 400;
+}
+
+.datos-tienda { padding: var(--espacio-m); align-self: start; }
+.datos-tienda address { font-style: normal; margin-bottom: var(--espacio-m); }
+
+
+/* ---------- [E2-2] 10. PIE DE PÁGINA (FLEXBOX) ---------- */
+.pie {
+  display: flex;                          /* Flexbox */
+  flex-direction: column;                 /* móvil: apilado y centrado */
+  align-items: center;
+  gap: var(--espacio-s);
+  padding: var(--espacio-l) var(--espacio-m);
+  background: #111827;
+  color: #e5e7eb;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.pie p { margin: 0; }
+.pie address { font-style: normal; }
+.pie ul { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--espacio-m); }
+.pie a { color: #bfdbfe; }
+
+
+/* =====================================================================
+   [E2-4] 11. MEDIA QUERIES
+   Móvil     : menor a 768px  -> estilos base de arriba (mobile first)
+   Tablet    : 768px a 1023px
+   Laptop    : 1024px en adelante
+   ===================================================================== */
+
+/* ----- TABLET (>= 768px) ----- */
+@media (min-width: 768px) {
+  h1 { font-size: 2.3rem; }
+  h2 { font-size: 1.6rem; }
+
+  main > section,
+  main > aside { padding: var(--espacio-xl) var(--espacio-l); }
+
+  /* Encabezado en una sola fila: logo a la izquierda, menú a la derecha */
+  .encabezado {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: var(--espacio-m) var(--espacio-l);
+  }
+
+  /* Banner en 2 columnas */
+  .banner {
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .banner-texto { flex: 1 1 55%; }
+  .banner-imagen { flex: 1 1 35%; }
+
+  .lista-beneficios { grid-template-columns: repeat(3, 1fr); }
+
+  /* Catálogo: 2 columnas */
+  .catalogo { grid-template-columns: repeat(2, 1fr); gap: var(--espacio-l); }
+
+  /* Pie en fila */
+  .pie {
+    flex-direction: row;
+    justify-content: space-between;
+    text-align: left;
+    padding: var(--espacio-l);
+  }
+
+  main > aside.aviso { width: calc(100% - 2 * var(--espacio-l)); }
+}
+
+/* ----- LAPTOP (>= 1024px) ----- */
+@media (min-width: 1024px) {
+  h1 { font-size: 2.8rem; }
+
+  /* Catálogo: 3 columnas */
+  .catalogo { grid-template-columns: repeat(3, 1fr); }
+
+
+  /* Contacto: formulario (2/3) + datos de la tienda (1/3) */
+  .contacto { grid-template-columns: 2fr 1fr; }
+
+  .menu a { padding: 0.55rem 1.3rem; }
+
+  main > aside.aviso { width: 100%; max-width: calc(var(--ancho-max) - 2 * var(--espacio-l)); }
+}
+
+/* ----- MÓVIL PEQUEÑO (< 768px): ajustes finos ----- */
+@media (max-width: 767px) {
+  .banner-texto .boton { display: block; margin: 0 0 var(--espacio-s); }   /* botones a todo el ancho */
+  .specs { font-size: 0.88rem; }
+}
+
+
+/* =====================================================================
+   ACT 20 - ETAPA 3: estilos para la lógica JS
+   >>> PEGA ESTE BLOQUE AL FINAL DE TU styles.css <<<
+   Cubre: botón hamburguesa, menú desplegable móvil y mensajes de validación.
+   ===================================================================== */
+
+/* ---------- Botón hamburguesa (oculto en tablet/laptop) ---------- */
+.menu-toggle {
+  display: none;                      /* por defecto no se ve */
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-borde);
+  border-radius: 10px;
+  background: var(--color-superficie);
+  color: var(--color-texto);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.menu-toggle::before { content: "\2630"; }               /* ☰ */
+.menu-toggle[aria-expanded="true"]::before { content: "\2715"; }  /* ✕ */
+.menu-toggle:focus-visible { outline: 3px solid var(--color-acento); outline-offset: 2px; }
+
+/* ---------- Mensajes de validación ---------- */
+.mensaje-error {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-alerta);
+}
+.mensaje-error[hidden] { display: none; }
+
+input.invalido,
+select.invalido,
+textarea.invalido { border-color: var(--color-alerta); background: #fef2f2; }
+input.valido,
+select.valido,
+textarea.valido { border-color: #15803d; }
+
+.alerta-formulario {
+  margin: 0;
+  padding: var(--espacio-m);
+  border-radius: var(--radio);
+  font-weight: 600;
+}
+.alerta-formulario[hidden] { display: none; }
+.alerta-error { background: #fee2e2; color: var(--color-alerta); border: 1px solid var(--color-alerta); }
+.alerta-exito { background: #dcfce7; color: #166534; border: 1px solid #15803d; }
+
+/* ---------- MÓVIL (< 768px): menú hamburguesa ---------- */
+@media (max-width: 767px) {
+  /* Encabezado en fila: logo a la izquierda, botón a la derecha */
+  .encabezado {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .js .menu-toggle { display: block; }
+
+  /* Con JS activo el menú empieza oculto y ocupa todo el ancho al abrirse */
+  .js .menu { display: none; flex-basis: 100%; }
+  .js .menu.abierto { display: block; }
+  .js .menu ul { flex-direction: column; }
+  .js .menu a { text-align: center; }
+}
+
+
+/* =====================================================================
+   ETAPA 5: domicilio de entrega y comprobante (folio + cuenta de pago)
+   ===================================================================== */
+
+/* fieldset usa display:grid, lo que anula el atributo hidden: se vuelve a ocultar */
+fieldset[hidden] { display: none; }
+
+.nota { margin: 0 0 var(--espacio-s); font-size: 0.9rem; color: var(--color-texto-suave); }
+
+/* Comprobante que aparece tras enviar el formulario */
+.comprobante {
+  padding: var(--espacio-m);
+  background: #fff;
+  border: 2px solid #15803d;
+  border-radius: var(--radio);
+}
+.comprobante h2 { font-size: 1.2rem; color: #166534; }
+.comprobante dl { display: grid; grid-template-columns: 1fr; gap: 0.15rem; margin: 0 0 var(--espacio-s); }
+.comprobante dt { color: var(--color-texto-suave); font-size: 0.85rem; }
+.comprobante dd { margin: 0 0 var(--espacio-s); font-size: 1.15rem; font-weight: 700; word-break: break-word; }
+.comprobante .folio-valor { font-size: 1.5rem; color: var(--color-primario-oscuro); letter-spacing: 0.05em; }
+.comprobante p { margin: 0; font-size: 0.9rem; color: var(--color-texto-suave); }
+
+
+/* =====================================================================
+   ETAPA 5: botón Comprar ahora, resumen de compra y seguimiento
+   ===================================================================== */
+
+/* [hidden] siempre oculta (algunos estilos, como .boton, usan display y lo anularían) */
+[hidden] { display: none !important; }
+
+.boton-comprar { display: block; margin-top: var(--espacio-m); text-align: center; }
+.boton-agotado { background: #9ca3af; cursor: not-allowed; pointer-events: none; }
+.boton[disabled] { background: #9ca3af; cursor: not-allowed; }
+
+/* Resumen del producto en comprar.html */
+.resumen-producto h2 { font-size: 1.2rem; }
+.resumen-foto { display: block; width: 100%; height: 200px; object-fit: contain; margin-bottom: var(--espacio-s); background: #fff; border-radius: 10px; }
+.resumen-producto .specs { font-size: 0.9rem; }
+.resumen-producto .precio { margin-top: var(--espacio-s); }
+
+/* Resultado del seguimiento */
+#resultado-seguimiento { padding: var(--espacio-m); background: #fff; border: 1px solid var(--color-borde); border-radius: var(--radio); }
+.datos-pedido { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem var(--espacio-m); margin: 0 0 var(--espacio-m); }
+.datos-pedido dt { color: var(--color-texto-suave); }
+.datos-pedido dd { margin: 0; font-weight: 600; text-align: right; }
+.ubicacion-actual { padding: var(--espacio-s) var(--espacio-m); background: #dbe5ff; border-radius: 10px; color: var(--color-primario-oscuro); }
+
+/* Línea de tiempo vertical: hecho (verde), actual (azul), pendiente (gris) */
+.linea-tiempo { list-style: none; margin: var(--espacio-m) 0; padding: 0 0 0 1.6rem; border-left: 3px solid var(--color-borde); }
+.linea-tiempo li { position: relative; display: flex; flex-direction: column; padding: 0 0 var(--espacio-m) var(--espacio-s); color: var(--color-texto-suave); }
+.linea-tiempo li::before { content: ""; position: absolute; left: -2.18rem; top: 0.2rem; width: 1rem; height: 1rem; border-radius: 50%; background: #fff; border: 3px solid var(--color-borde); }
+.linea-tiempo li.hecho { color: var(--color-texto); }
+.linea-tiempo li.hecho::before { background: #15803d; border-color: #15803d; }
+.linea-tiempo li.actual { color: var(--color-primario-oscuro); font-size: 1.05rem; }
+.linea-tiempo li.actual::before { background: var(--color-primario); border-color: var(--color-primario); box-shadow: 0 0 0 4px #dbe5ff; }
+.linea-tiempo small { color: var(--color-texto-suave); }
