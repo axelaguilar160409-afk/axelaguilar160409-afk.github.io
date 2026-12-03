@@ -23,6 +23,8 @@
   <link rel="stylesheet" href="styles.css">
   <!-- Etapa 3: lógica cliente (menú hamburguesa y validación) -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E📱%3C/text%3E%3C/svg%3E">
+  <!-- Librería de Supabase (debe cargar ANTES de main.js; si no carga, main.js usa guardar.php o desactiva las funciones de base de datos) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="main.js" defer></script>
 </head>
 
@@ -40,6 +42,7 @@
       <ul>
         <li><a href="index.html" aria-current="page">Inicio</a></li>
         <li><a href="productos.html">Productos</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="contacto.html">Contacto</a></li>
       </ul>
     </nav>
@@ -93,33 +96,36 @@
       <h2 id="titulo-destacados">Modelos destacados</h2>
       <ul class="catalogo">
         <li>
-          <article class="tarjeta">
+          <article class="tarjeta" data-producto-id="2">
             <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
             <figure class="foto"><img src="imagenes/galaxy-a55.jpg" alt="Foto del celular Samsung Galaxy A55 5G"
                 width="700" height="700"></figure>
             <h3>Samsung Galaxy A55 5G</h3>
             <!-- Precio en pesos mexicanos (MXN) -->
             <p class="precio">$8,499 MXN</p>
+            <a class="boton boton-comprar" href="comprar.html?producto=2">Comprar ahora</a>
           </article>
         </li>
         <li>
-          <article class="tarjeta">
+          <article class="tarjeta" data-producto-id="3">
             <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
             <figure class="foto"><img src="imagenes/poco-x8-pro-max.jpg" alt="Foto del celular POCO X8 Pro Max"
                 width="387" height="500"></figure>
             <h3>POCO X8 Pro Max</h3>
             <!-- Precio en pesos mexicanos (MXN) -->
             <p class="precio">$13,999 MXN</p>
+            <a class="boton boton-comprar" href="comprar.html?producto=3">Comprar ahora</a>
           </article>
         </li>
         <li>
-          <article class="tarjeta">
+          <article class="tarjeta" data-producto-id="4">
             <!-- Foto del modelo destacado (ruta relativa a imagenes/) -->
             <figure class="foto"><img src="imagenes/redmi-note-14-pro-plus.jpg"
                 alt="Foto del celular Xiaomi Redmi Note 14 Pro+ 5G" width="542" height="700"></figure>
             <h3>Xiaomi Redmi Note 14 Pro+ 5G</h3>
             <!-- Precio en pesos mexicanos (MXN) -->
             <p class="precio">$8,999 MXN</p>
+            <a class="boton boton-comprar" href="comprar.html?producto=4">Comprar ahora</a>
           </article>
         </li>
       </ul>
@@ -140,6 +146,7 @@
       <ul>
         <li><a href="index.html">Inicio</a></li>
         <li><a href="productos.html">Productos</a></li>
+        <li><a href="seguimiento.html">Seguimiento</a></li>
         <li><a href="contacto.html">Contacto</a></li>
       </ul>
     </nav>

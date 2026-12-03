@@ -137,6 +137,7 @@ function iniciarMenu() {
 /* Expresiones regulares */
 const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚáéíóúÑñÜü ]+$/;        // solo letras y espacios
 const REGEX_CELULAR = /^[0-9]{10}$/;                       // exactamente 10 dígitos
+const REGEX_FOLIO = /^PD-[0-9]{8}-[0-9]{5}$/i;                // folio de pedido: PD-AAAAMMDD-00001
 const REGEX_CP = /^[0-9]{5}$/;                             // código postal de 5 dígitos
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;    // usuario@dominio.ext
 
@@ -172,6 +173,12 @@ const reglas = {
     const v = valor.trim();
     if (v === "") return "El mensaje es obligatorio.";
     if (v.length < 10) return "El mensaje debe tener al menos 10 caracteres.";
+    return "";
+  },
+  folio(valor) {
+    const v = valor.trim();
+    if (v === "") return "El folio es obligatorio.";
+    if (!REGEX_FOLIO.test(v)) return "El folio tiene el formato PD-20261202-00001.";
     return "";
   },
   /* Campos del domicilio (solo se validan cuando están visibles) */
@@ -277,7 +284,7 @@ function mostrarComprobante(alerta, resultado, datos) {
 }
 
 function iniciarFormulario() {
-  const formulario = document.querySelector(".formulario");
+  const formulario = document.getElementById("form-contacto");
   if (!formulario) return; // solo existe en contacto.html
 
   // Desactiva la validación nativa del navegador para usar la nuestra
@@ -396,10 +403,373 @@ function iniciarFormulario() {
 }
 
 
+
+/* =====================================================================
+   COMPRA Y SEGUIMIENTO (botón "Comprar ahora")
+   Usan las funciones crear_pedido y consultar_pedido de Supabase.
+   ===================================================================== */
+
+/* Formatea un número como pesos mexicanos: 8499 -> "$8,499.00" */
+const formatoPesos = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
+
+/* Crea un elemento con texto (siempre con textContent: nada de innerHTML) */
+function el(etiqueta, texto, clase) {
+  const nodo = document.createElement(etiqueta);
+  if (texto !== undefined) nodo.textContent = texto;
+  if (clase) nodo.className = clase;
+  return nodo;
+}
+
+/* Agrega pares término/valor a una lista de definición <dl> */
+function filaDl(lista, etiqueta, valor, clase) {
+  lista.append(el("dt", etiqueta), el("dd", valor, clase));
+}
+
+/* Muestra u oculta el fieldset del domicilio según el select "entrega".
+   Devuelve la función que actualiza el estado (por si hay que llamarla después de un reset). */
+function prepararDomicilio(formulario) {
+  const select = formulario.entrega;
+  const domicilio = formulario.querySelector("#domicilio");
+  const camposDom = domicilio ? Array.from(domicilio.querySelectorAll("input")) : [];
+
+  function actualizar() {
+    if (!domicilio) return;
+    const visible = select.value === "domicilio";
+    domicilio.hidden = !visible;
+    camposDom.forEach((campo) => {
+      campo.required = visible;
+      if (!visible) {
+        campo.classList.remove("valido", "invalido");
+        campo.removeAttribute("aria-invalid");
+        const aviso = document.getElementById("error-" + campo.id);
+        if (aviso) aviso.hidden = true;
+      }
+    });
+  }
+  select.addEventListener("change", actualizar);
+  actualizar();
+  return actualizar;
+}
+
+/* Alerta general arriba del formulario (role="alert" la anuncia a lectores de pantalla) */
+function crearAlerta(formulario) {
+  const alerta = el("p", "", "alerta-formulario");
+  alerta.setAttribute("role", "alert");
+  alerta.hidden = true;
+  formulario.insertAdjacentElement("afterbegin", alerta);
+  return alerta;
+}
+
+/* Validación en tiempo real: al salir del campo y al escribir (si ya tenía error) */
+function validacionEnVivo(campos) {
+  campos.forEach((campo) => {
+    campo.addEventListener("blur", () => validarCampo(campo));
+    const evento = campo.tagName === "SELECT" || campo.type === "checkbox" ? "change" : "input";
+    campo.addEventListener(evento, () => {
+      if (campo.classList.contains("invalido") || evento === "change") validarCampo(campo);
+    });
+  });
+}
+
+/* ---------- Catálogo: actualiza precio y existencias desde la base de datos ---------- */
+async function actualizarCatalogo() {
+  const tarjetas = document.querySelectorAll("article[data-producto-id]");
+  if (!db || tarjetas.length === 0) return;
+  try {
+    const { data, error } = await db.from("productos").select("id, precio, stock");
+    if (error || !data) return;                       // si falla se queda el texto del HTML
+    tarjetas.forEach((tarjeta) => {
+      const producto = data.find((p) => String(p.id) === tarjeta.dataset.productoId);
+      if (!producto) return;
+      const precio = tarjeta.querySelector(".precio");
+      if (precio) precio.textContent = "$" + Number(producto.precio).toLocaleString("es-MX") + " MXN";
+      const stock = tarjeta.querySelector(".stock");
+      if (stock) {
+        stock.className = "stock";
+        if (producto.stock <= 0) { stock.textContent = "Agotado"; stock.classList.add("agotandose"); }
+        else if (producto.stock <= 2) { stock.textContent = "Últimas piezas: " + producto.stock; stock.classList.add("agotandose"); }
+        else stock.textContent = "En existencia: " + producto.stock;
+      }
+      const boton = tarjeta.querySelector(".boton-comprar");
+      if (boton && producto.stock <= 0) {             // sin existencias: el botón se desactiva
+        boton.textContent = "Agotado";
+        boton.removeAttribute("href");
+        boton.setAttribute("aria-disabled", "true");
+        boton.classList.add("boton-agotado");
+      }
+    });
+  } catch (e) { /* sin conexión: se conserva lo escrito en el HTML */ }
+}
+
+/* ---------- Compra: comprar.html?producto=N ---------- */
+async function crearPedido(datos) {
+  if (!db) return { ok: false, error: "La compra necesita conexión con la base de datos. Intenta más tarde." };
+  try {
+    const { data, error } = await db.rpc("crear_pedido", {
+      p_producto_id: datos.producto_id,
+      p_nombre: datos.nombre,
+      p_celular: datos.celular,
+      p_correo: datos.correo,
+      p_entrega: datos.entrega,
+      p_calle: datos.calle || null,
+      p_colonia: datos.colonia || null,
+      p_cp: datos.cp || null,
+      p_ciudad: datos.ciudad || null
+    });
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    return { ok: false, error: "No se pudo registrar la compra. Intenta de nuevo más tarde." };
+  }
+}
+
+function iniciarCompra() {
+  const formulario = document.getElementById("form-compra");
+  if (!formulario) return;                           // solo existe en comprar.html
+  formulario.setAttribute("novalidate", "");
+
+  const resumen = document.getElementById("resumen-producto");
+  const boton = formulario.querySelector("button[type=submit]");
+  const campos = Array.from(formulario.querySelectorAll("input, select"));
+  const alerta = crearAlerta(formulario);
+  prepararDomicilio(formulario);
+  validacionEnVivo(campos);
+
+  let producto = null;                               // producto elegido (se lee de la base de datos)
+
+  /* Lee el producto de la dirección (?producto=N) y lo muestra en el resumen */
+  async function cargarProducto() {
+    const id = Number(new URLSearchParams(window.location.search).get("producto"));
+    resumen.replaceChildren(el("h2", "Tu compra"));
+    boton.disabled = true;
+    if (!id || !db) {
+      resumen.append(el("p", "No se pudo cargar el producto. Elige uno desde el catálogo."));
+      resumen.append(Object.assign(el("a", "Ver catálogo", "boton"), { href: "productos.html" }));
+      return;
+    }
+    try {
+      const { data, error } = await db.from("productos").select("*").eq("id", id).single();
+      if (error || !data) throw error || new Error("sin datos");
+      producto = data;
+      const foto = document.createElement("img");
+      foto.src = data.imagen; foto.alt = "Foto del celular " + data.nombre; foto.className = "resumen-foto";
+      const lista = el("dl", "", "specs");
+      filaDl(lista, "Pantalla", data.pantalla); filaDl(lista, "Memoria", data.memoria);
+      filaDl(lista, "Cámara", data.camara);     filaDl(lista, "Batería", data.bateria);
+      resumen.append(foto, el("h3", data.nombre), lista,
+                     el("p", formatoPesos.format(data.precio) + " MXN", "precio"));
+      if (data.stock <= 0) {
+        resumen.append(el("p", "Este modelo se agotó.", "stock agotandose"));
+      } else {
+        resumen.append(el("p", data.stock <= 2 ? "Últimas piezas: " + data.stock : "En existencia: " + data.stock,
+                          data.stock <= 2 ? "stock agotandose" : "stock"));
+        boton.disabled = false;
+      }
+    } catch (e) {
+      resumen.append(el("p", "No encontramos ese producto. Elige uno desde el catálogo."));
+      resumen.append(Object.assign(el("a", "Ver catálogo", "boton"), { href: "productos.html" }));
+    }
+  }
+  cargarProducto();
+
+  /* Evento submit: valida todo y registra el pedido */
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    if (!producto) return;
+
+    const activos = campos.filter((campo) => !campo.closest("fieldset[hidden]"));
+    const invalidos = activos.filter((campo) => !validarCampo(campo));
+    if (invalidos.length > 0) {
+      alerta.className = "alerta-formulario alerta-error";
+      alerta.textContent = "Revisa el formulario: hay " + invalidos.length +
+        (invalidos.length === 1 ? " campo con error." : " campos con error.");
+      alerta.hidden = false;
+      invalidos[0].focus();
+      return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Procesando...";
+    const datos = {
+      producto_id: producto.id,
+      nombre: formulario.nombre.value.trim(),
+      celular: formulario.celular.value.trim(),
+      correo: formulario.correo.value.trim(),
+      entrega: formulario.entrega.value
+    };
+    if (datos.entrega === "domicilio") {
+      datos.calle = formulario.calle.value.trim();
+      datos.colonia = formulario.colonia.value.trim();
+      datos.cp = formulario.cp.value.trim();
+      datos.ciudad = formulario.ciudad.value.trim();
+    }
+    const resultado = await crearPedido(datos);
+    boton.disabled = false;
+    boton.textContent = "Confirmar compra";
+
+    if (!resultado.ok) {                              // falló: se conservan los datos escritos
+      alerta.className = "alerta-formulario alerta-error";
+      alerta.textContent = resultado.error;
+      alerta.hidden = false;
+      return;
+    }
+
+    /* Éxito: se muestra el comprobante y se oculta el resto del formulario para no comprar dos veces */
+    alerta.className = "alerta-formulario alerta-exito";
+    alerta.textContent = "¡Compra registrada! Guarda tu folio para dar seguimiento a tu pedido.";
+    alerta.hidden = false;
+
+    const caja = el("section", "", "comprobante");
+    caja.id = "comprobante";
+    caja.setAttribute("aria-label", "Comprobante de tu compra");
+    caja.append(el("h2", "Comprobante de tu compra"));
+    const lista = el("dl");
+    filaDl(lista, "Número de folio", resultado.folio, "folio-valor");
+    filaDl(lista, "Producto", resultado.producto);
+    filaDl(lista, "Total", formatoPesos.format(resultado.total) + " MXN");
+    if (resultado.cuenta) {                           // solo entrega a domicilio (pago con tarjeta)
+      filaDl(lista, "Número de cuenta para el pago con tarjeta", resultado.cuenta);
+      filaDl(lista, "Domicilio de entrega", datos.calle + ", " + datos.colonia + ", C.P. " + datos.cp + ", " + datos.ciudad);
+    } else {
+      filaDl(lista, "Pago", "En la tienda, al recoger tu pedido");
+    }
+    caja.append(lista);
+    caja.append(el("p", resultado.cuenta
+      ? "Esta cuenta es ficticia (simulación académica): no se realiza ningún cargo real."
+      : "Presenta tu folio en la tienda para recoger tu pedido."));
+    const enlace = el("a", "Dar seguimiento a mi pedido", "boton");
+    enlace.href = "seguimiento.html?folio=" + encodeURIComponent(resultado.folio);
+    caja.append(enlace);
+
+    Array.from(formulario.children).forEach((hijo) => { if (hijo !== alerta) hijo.hidden = true; });
+    alerta.insertAdjacentElement("afterend", caja);
+    cargarProducto();                                 // refresca las existencias del resumen
+    alerta.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+}
+
+/* ---------- Seguimiento: seguimiento.html ---------- */
+/* Pasos de cada tipo de entrega (el estado de la base de datos -> el texto que ve el cliente) */
+const PASOS = {
+  domicilio: [
+    ["recibido", "Pedido recibido"], ["pago_confirmado", "Pago confirmado"],
+    ["preparando", "Preparando tu pedido"], ["en_camino", "En camino a tu domicilio"], ["entregado", "Entregado"]
+  ],
+  tienda: [
+    ["recibido", "Pedido recibido"], ["preparando", "Preparando tu pedido"],
+    ["listo_para_recoger", "Listo para recoger en la tienda"], ["entregado", "Entregado"]
+  ]
+};
+
+const formatoFecha = (iso) => new Date(iso).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" });
+
+/* Dibuja el resultado: datos del pedido, ubicación actual y línea de tiempo */
+function mostrarSeguimiento(contenedor, p) {
+  contenedor.replaceChildren();
+  contenedor.append(el("h2", "Pedido " + p.folio));
+
+  const datos = el("dl", "", "datos-pedido");
+  filaDl(datos, "Producto", p.producto);
+  filaDl(datos, "Total", formatoPesos.format(p.total) + " MXN");
+  filaDl(datos, "Entrega", p.entrega === "domicilio" ? "A domicilio" : "Recoger en la tienda");
+  contenedor.append(datos);
+
+  /* Ubicación actual: lo que más le interesa al cliente */
+  const actual = el("p", "", "ubicacion-actual");
+  actual.append(el("strong", "Dónde está tu pedido: "), document.createTextNode(p.ubicacion));
+  contenedor.append(actual);
+
+  if (p.estado === "cancelado") {
+    contenedor.append(el("p", "Este pedido fue cancelado. Contáctanos si tienes dudas.", "alerta-formulario alerta-error"));
+  } else {
+    const pasos = PASOS[p.entrega] || PASOS.tienda;
+    const indiceActual = pasos.findIndex(([estado]) => estado === p.estado);
+    const fechas = {};                                // fecha de cada estado (el último evento gana)
+    (p.eventos || []).forEach((ev) => { fechas[ev.estado] = ev.fecha; });
+
+    const linea = el("ol", "", "linea-tiempo");
+    pasos.forEach(([estado, titulo], i) => {
+      const paso = el("li", "", i < indiceActual ? "hecho" : i === indiceActual ? "actual" : "pendiente");
+      paso.append(el("strong", titulo));
+      if (fechas[estado]) paso.append(el("small", formatoFecha(fechas[estado])));
+      if (i === indiceActual) paso.setAttribute("aria-current", "step");
+      linea.append(paso);
+    });
+    contenedor.append(linea);
+  }
+  contenedor.append(el("p", "Última actualización: " + formatoFecha(p.actualizado) +
+    " · El seguimiento no es en tiempo real: se actualiza cuando la tienda registra cada paso.", "nota"));
+  contenedor.hidden = false;
+}
+
+function iniciarSeguimiento() {
+  const formulario = document.getElementById("form-seguimiento");
+  if (!formulario) return;                           // solo existe en seguimiento.html
+  formulario.setAttribute("novalidate", "");
+
+  const resultado = document.getElementById("resultado-seguimiento");
+  const boton = formulario.querySelector("button[type=submit]");
+  const campos = Array.from(formulario.querySelectorAll("input"));
+  const alerta = crearAlerta(formulario);
+  validacionEnVivo(campos);
+
+  /* Si llega desde el comprobante (?folio=...), el folio ya viene escrito */
+  const folioUrl = new URLSearchParams(window.location.search).get("folio");
+  if (folioUrl) formulario.folio.value = folioUrl;
+
+  formulario.addEventListener("submit", async (evento) => {
+    evento.preventDefault();
+    resultado.hidden = true;
+    const invalidos = campos.filter((campo) => !validarCampo(campo));
+    if (invalidos.length > 0) {
+      alerta.className = "alerta-formulario alerta-error";
+      alerta.textContent = "Revisa los datos: hay " + invalidos.length +
+        (invalidos.length === 1 ? " campo con error." : " campos con error.");
+      alerta.hidden = false;
+      invalidos[0].focus();
+      return;
+    }
+    alerta.hidden = true;
+    if (!db) {
+      alerta.className = "alerta-formulario alerta-error";
+      alerta.textContent = "No se pudo conectar con la base de datos. Intenta más tarde.";
+      alerta.hidden = false;
+      return;
+    }
+
+    boton.disabled = true;
+    boton.textContent = "Consultando...";
+    try {
+      const { data, error } = await db.rpc("consultar_pedido", {
+        p_folio: formulario.folio.value.trim().toUpperCase(),
+        p_celular: formulario.celular.value.trim()
+      });
+      if (error) throw error;
+      if (!data.ok) {
+        alerta.className = "alerta-formulario alerta-error";
+        alerta.textContent = data.error;
+        alerta.hidden = false;
+      } else {
+        mostrarSeguimiento(resultado, data);
+        resultado.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    } catch (e) {
+      alerta.className = "alerta-formulario alerta-error";
+      alerta.textContent = "No se pudo consultar el pedido. Intenta de nuevo más tarde.";
+      alerta.hidden = false;
+    }
+    boton.disabled = false;
+    boton.textContent = "Consultar pedido";
+  });
+}
+
 /* =====================================================================
    3. ARRANQUE (cuando el HTML ya está cargado)
    ===================================================================== */
 document.addEventListener("DOMContentLoaded", () => {
   iniciarMenu();
   iniciarFormulario();
+  iniciarCompra();
+  iniciarSeguimiento();
+  actualizarCatalogo();
 });
